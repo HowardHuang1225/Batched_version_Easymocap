@@ -111,12 +111,12 @@ fit_body_pose: # 仅优化核心身体骨架，忽略手部和脸部的干扰
           window_weight: [0.5, 0.3, 0.1, 0.1]
       prior:
         weight: 0.01   # Keep posture strictly human in this stage
-        module: easymocap.multistage.gmm.GMMPrior
+        # was easymocap.multistage.gmm.GMMPrior (start 0, end 69): one joint off here, as poses[0:3] is the root in this fork's
+        # 165-value SMPL-X pose; it scored each body joint as its neighbour and the jaw as SMPL's right hand (jaw rolled sideways)
+        module: myeasymocap.operations.prior_smplx.GMMPriorBody
         key_from_output: [poses]
         key_from_infos: []
-        args:
-          start: 0
-          end: 69
+        args: {}
       regshape:
         weight: 1.0   # raised from 0.1: was 10000x weaker than k3d, letting shape absorb pose error
         module: myeasymocap.operations.loss.RegLoss
@@ -218,12 +218,12 @@ fit_hands:
           window_weight: [0.5, 0.3, 0.1, 0.1]
       prior:
         weight: 0.01
-        module: easymocap.multistage.gmm.GMMPrior
+        # was easymocap.multistage.gmm.GMMPrior (start 0, end 69): one joint off here, as poses[0:3] is the root in this fork's
+        # 165-value SMPL-X pose; it scored each body joint as its neighbour and the jaw as SMPL's right hand (jaw rolled sideways)
+        module: myeasymocap.operations.prior_smplx.GMMPriorBody
         key_from_output: [poses]
         key_from_infos: []
-        args:
-          start: 0
-          end: 69
+        args: {}
       regshape:
         weight: 0.1
         module: myeasymocap.operations.loss.RegLoss
@@ -344,12 +344,12 @@ fit_face:
           window_weight: [0.5, 0.3, 0.1, 0.1]
       prior:
         weight: 0.01
-        module: easymocap.multistage.gmm.GMMPrior
+        # was easymocap.multistage.gmm.GMMPrior (start 0, end 69): one joint off here, as poses[0:3] is the root in this fork's
+        # 165-value SMPL-X pose; it scored each body joint as its neighbour and the jaw as SMPL's right hand (jaw rolled sideways)
+        module: myeasymocap.operations.prior_smplx.GMMPriorBody
         key_from_output: [poses]
         key_from_infos: []
-        args:
-          start: 0
-          end: 69
+        args: {}
       regshape:
         weight: 0.1
         module: myeasymocap.operations.loss.RegLoss

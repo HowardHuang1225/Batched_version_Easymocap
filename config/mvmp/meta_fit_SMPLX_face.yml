@@ -115,12 +115,12 @@ fit_body_pose: # 仅优化核心身体骨架，忽略手部和脸部的干扰
           window_weight: [0.5, 0.3, 0.1, 0.1]
       prior:
         weight: 0.01   # Keep posture strictly human in this stage
-        module: easymocap.multistage.gmm.GMMPrior
+        # was easymocap.multistage.gmm.GMMPrior (start 0, end 69): one joint off here, as poses[0:3] is the root in this fork's
+        # 165-value SMPL-X pose; it scored each body joint as its neighbour and the jaw as SMPL's right hand (jaw rolled sideways)
+        module: myeasymocap.operations.prior_smplx.GMMPriorBody
         key_from_output: [poses]
         key_from_infos: []
-        args:
-          start: 0
-          end: 69
+        args: {}
       regshape:
         weight: 1.0   # raised from 0.1: was 10000x weaker than k3d, letting shape absorb pose error
         module: myeasymocap.operations.loss.RegLoss
@@ -141,9 +141,9 @@ fit_body_pose: # 仅优化核心身体骨架，忽略手部和脸部的干扰
           key: poses
           norm: l2
           weight_dict:
-            # "22": 50.0   # jaw — strongly pinned to neutral, fit_face will release
-            # "23": 50.0   # left eye — no gaze signal, keep at zero
-            # "24": 50.0   # right eye — no gaze signal, keep at zero
+            "22": 50.0   # jaw — strongly pinned to neutral, fit_face will release
+            "23": 50.0   # left eye — no gaze signal, keep at zero
+            "24": 50.0   # right eye — no gaze signal, keep at zero
             "3":  1.2    # lower spine
             "6":  1.2    # upper spine
             "9":  1.5    # neck — keep posture
@@ -180,7 +180,7 @@ fit_hands:
       #    SMPLX output indices: left wrist=7, left fingers=26-45, right=46-66
       #    ViTPose whole-body gt indices: left hand=91-111, right hand=112-132
       k3d_hands:
-        weight: 1000.
+        weight: 10000.   # was 1000.: the mean over 42 hand points lost to regPose (a sum)
         module: myeasymocap.operations.loss.Keypoints3D
         key_from_output: [keypoints]
         key_from_infos: [keypoints3d]
@@ -223,12 +223,18 @@ fit_hands:
           window_weight: [0.5, 0.3, 0.1, 0.1]
       prior:
         weight: 0.01
-        module: easymocap.multistage.gmm.GMMPrior
+        # was easymocap.multistage.gmm.GMMPrior (start 0, end 69): one joint off here, as poses[0:3] is the root in this fork's
+        # 165-value SMPL-X pose; it scored each body joint as its neighbour and the jaw as SMPL's right hand (jaw rolled sideways)
+        module: myeasymocap.operations.prior_smplx.GMMPriorBody
         key_from_output: [poses]
         key_from_infos: []
-        args:
-          start: 0
-          end: 69
+        args: {}
+      hand_prior:   # SMPL-X hand PCA as a Gaussian prior: anatomical fingers (they had no prior and stayed at the mean hand)
+        weight: 0.05
+        module: myeasymocap.operations.prior_smplx.HandPrior
+        key_from_output: [poses]
+        key_from_infos: []
+        args: {}
       regshape:
         weight: 0.1
         module: myeasymocap.operations.loss.RegLoss
@@ -255,6 +261,37 @@ fit_hands:
             "9":  1.5    # neck
             "13": 1.8    # left collarbone
             "14": 1.8    # right collarbone
+            # fingers (SMPL-X joints 25-54): light, hand_prior keeps them anatomical
+            "25": 0.1
+            "26": 0.1
+            "27": 0.1
+            "28": 0.1
+            "29": 0.1
+            "30": 0.1
+            "31": 0.1
+            "32": 0.1
+            "33": 0.1
+            "34": 0.1
+            "35": 0.1
+            "36": 0.1
+            "37": 0.1
+            "38": 0.1
+            "39": 0.1
+            "40": 0.1
+            "41": 0.1
+            "42": 0.1
+            "43": 0.1
+            "44": 0.1
+            "45": 0.1
+            "46": 0.1
+            "47": 0.1
+            "48": 0.1
+            "49": 0.1
+            "50": 0.1
+            "51": 0.1
+            "52": 0.1
+            "53": 0.1
+            "54": 0.1
 # expression coefficients and jaw pose (poses[66:69]) are the targets here.
 # Rh / Th are NOT in optimize_keys → global position is frozen.
 # Hand joints are in poses but pinned near zero by regPose.
@@ -294,7 +331,7 @@ fit_face:
       #    Without this, regPose default-weight pulls hand fingers toward zero
       #    and undoes the work of the previous fit_hands stage.
       k3d_hands:
-        weight: 5000.
+        weight: 10000.   # was 5000.: the mean over 42 hand points lost to regPose (a sum)
         module: myeasymocap.operations.loss.Keypoints3D
         key_from_output: [keypoints]
         key_from_infos: [keypoints3d]
@@ -354,12 +391,24 @@ fit_face:
           window_weight: [0.5, 0.3, 0.1, 0.1]
       prior:
         weight: 0.01
-        module: easymocap.multistage.gmm.GMMPrior
+        # was easymocap.multistage.gmm.GMMPrior (start 0, end 69): one joint off here, as poses[0:3] is the root in this fork's
+        # 165-value SMPL-X pose; it scored each body joint as its neighbour and the jaw as SMPL's right hand (jaw rolled sideways)
+        module: myeasymocap.operations.prior_smplx.GMMPriorBody
         key_from_output: [poses]
         key_from_infos: []
-        args:
-          start: 0
-          end: 69
+        args: {}
+      hand_prior:   # SMPL-X hand PCA as a Gaussian prior: anatomical fingers (they had no prior and stayed at the mean hand)
+        weight: 0.05
+        module: myeasymocap.operations.prior_smplx.HandPrior
+        key_from_output: [poses]
+        key_from_infos: []
+        args: {}
+      jaw_prior:    # jaw: opening loose, sideways and closing past rest firm (regPose 0.05 on all axes let it roll)
+        weight: 1.0
+        module: myeasymocap.operations.prior_smplx.JawPrior
+        key_from_output: [poses]
+        key_from_infos: []
+        args: {w_open: 1.0, w_side: 10.0}
       regshape:
         weight: 0.1
         module: myeasymocap.operations.loss.RegLoss
@@ -392,7 +441,7 @@ fit_face:
           key: poses
           norm: l2
           weight_dict:
-            "22": 0.05   # jaw — released aggressively, k3d_face must drive it
+            "22": 0.0    # jaw: handled by jaw_prior (0.05 on all 3 axes let it roll sideways)
             "23": 5.0    # left eye — no gaze signal, keep near zero
             "24": 5.0    # right eye — same
             "12": 2.0    # neck — raised from 0.5: only allow micro-adjustment
@@ -402,3 +451,34 @@ fit_face:
             "9":  1.5    # neck base
             "13": 1.8    # left collarbone
             "14": 1.8    # right collarbone
+            # fingers (SMPL-X joints 25-54): light, hand_prior keeps them anatomical
+            "25": 0.1
+            "26": 0.1
+            "27": 0.1
+            "28": 0.1
+            "29": 0.1
+            "30": 0.1
+            "31": 0.1
+            "32": 0.1
+            "33": 0.1
+            "34": 0.1
+            "35": 0.1
+            "36": 0.1
+            "37": 0.1
+            "38": 0.1
+            "39": 0.1
+            "40": 0.1
+            "41": 0.1
+            "42": 0.1
+            "43": 0.1
+            "44": 0.1
+            "45": 0.1
+            "46": 0.1
+            "47": 0.1
+            "48": 0.1
+            "49": 0.1
+            "50": 0.1
+            "51": 0.1
+            "52": 0.1
+            "53": 0.1
+            "54": 0.1
